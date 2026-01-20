@@ -25,6 +25,15 @@ class BacktestResult:
     asset_returns: Optional[pd.DataFrame] = None
     target_weights: Optional[pd.DataFrame] = None
     held_weights: Optional[pd.DataFrame] = None
+    shares: Optional[pd.DataFrame] = None
+    cash: Optional[pd.Series] = None
+    execution_prices: Optional[pd.DataFrame] = None
+    trade_shares: Optional[pd.DataFrame] = None
+    trade_notional: Optional[pd.Series] = None
+    trade_costs_cash: Optional[pd.Series] = None
+    trade_costs_cash_by_asset: Optional[pd.DataFrame] = None
+    financing_pnl: Optional[pd.Series] = None
+    borrow_cost: Optional[pd.Series] = None
 
     def to_frame(self) -> pd.DataFrame:
         """Return a DataFrame with core portfolio outputs."""
@@ -37,6 +46,16 @@ class BacktestResult:
                 "net_equity": self.net_equity,
                 "turnover": self.turnover,
             }
+            if self.cash is not None:
+                data["cash"] = self.cash
+            if self.trade_notional is not None:
+                data["trade_notional"] = self.trade_notional
+            if self.trade_costs_cash is not None:
+                data["trade_costs_cash"] = self.trade_costs_cash
+            if self.financing_pnl is not None:
+                data["financing_pnl"] = self.financing_pnl
+            if self.borrow_cost is not None:
+                data["borrow_cost"] = self.borrow_cost
             return pd.DataFrame(data, index=self.index)
 
         data = {
@@ -56,6 +75,71 @@ class BacktestResult:
 
     def trade_log(self) -> pd.DataFrame:
         """Return a simple trade log derived from trades and prices."""
+        if self.trade_shares is not None:
+            trades_df = self.trade_shares
+            mask = trades_df != 0
+            stacked = trades_df.where(mask).stack()
+            if stacked.empty:
+                return pd.DataFrame(
+                    columns=[
+                        "time",
+                        "asset",
+                        "trade_shares",
+                        "side",
+                        "execution_price",
+                        "trade_notional",
+                        "estimated_cash_cost",
+                    ]
+                )
+
+            trade_index = stacked.index
+            trade_shares = stacked.values
+            sides = np.where(trade_shares > 0, "buy", "sell")
+
+            if self.execution_prices is not None:
+                exec_prices = self.execution_prices.stack().reindex(trade_index).values
+            else:
+                exec_prices = self.prices.stack().reindex(trade_index).values
+
+            trade_notional = np.abs(trade_shares) * exec_prices
+
+            if self.trade_costs_cash_by_asset is not None:
+                costs = (
+                    self.trade_costs_cash_by_asset.stack()
+                    .reindex(trade_index)
+                    .fillna(0.0)
+                    .values
+                )
+            elif self.trade_costs_cash is not None:
+                costs_per_bar = self.trade_costs_cash.reindex(trades_df.index)
+                if self.execution_prices is not None:
+                    notional_df = trades_df.abs() * self.execution_prices
+                else:
+                    notional_df = trades_df.abs() * self.prices
+                total_notional = notional_df.sum(axis=1).replace(0, np.nan)
+                weights = (
+                    notional_df.div(total_notional, axis=0)
+                    .stack()
+                    .reindex(trade_index)
+                    .fillna(0.0)
+                    .values
+                )
+                costs = costs_per_bar.loc[trade_index.get_level_values(0)].values * weights
+            else:
+                costs = np.zeros_like(trade_shares)
+
+            return pd.DataFrame(
+                {
+                    "time": trade_index.get_level_values(0),
+                    "asset": trade_index.get_level_values(1),
+                    "trade_shares": trade_shares,
+                    "side": sides,
+                    "execution_price": exec_prices,
+                    "trade_notional": trade_notional,
+                    "estimated_cash_cost": costs,
+                }
+            ).reset_index(drop=True)
+
         if isinstance(self.trades, pd.DataFrame):
             trades_df = self.trades
             mask = trades_df != 0
@@ -103,7 +187,11 @@ class BacktestResult:
 
         sides = np.where(trades.values > 0, "buy", "sell")
         prices = self.prices[trade_mask].values
-        costs = self.costs[trade_mask].values if isinstance(self.costs, pd.Series) else self.costs[trade_mask].values
+        costs = (
+            self.costs[trade_mask].values
+            if isinstance(self.costs, pd.Series)
+            else self.costs[trade_mask].values
+        )
 
         return pd.DataFrame(
             {

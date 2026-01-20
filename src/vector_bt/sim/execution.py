@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
+from typing import Optional
+
 import numpy as np
+import pandas as pd
 
 
 def apply_execution_lag(target_position: np.ndarray, lag: int) -> np.ndarray:
@@ -28,3 +32,22 @@ def compute_trades(holdings: np.ndarray) -> np.ndarray:
     trades[0] = safe_holdings[0]
     trades[1:] = safe_holdings[1:] - safe_holdings[:-1]
     return trades
+
+
+@dataclass(frozen=True)
+class ExecutionConfig:
+    """Execution configuration for trade and cash accounting."""
+
+    initial_equity: float = 1.0
+    allow_fractional_shares: bool = True
+    rebalance_each_bar: bool = True
+    execution_prices: Optional[pd.DataFrame] = None
+
+
+@dataclass(frozen=True)
+class FinancingConfig:
+    """Financing configuration for cash and borrow accruals."""
+
+    cash_rate_annual: float | pd.Series = 0.0
+    borrow_rate_annual: float | pd.Series = 0.0
+    periods_per_year: int = 252

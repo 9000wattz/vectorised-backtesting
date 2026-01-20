@@ -1,16 +1,20 @@
 # Vector BT
 
-Minimal vectorised backtester with explicit execution lag, trade-based costs, and a compact results object. Supports single asset position backtests and multi asset weight backtests.
+Minimal vectorised backtester with explicit execution lag, trade-based costs, and a compact results object. Supports single asset positions, multi asset weights, and execution aware trade and cash accounting.
 
 ## Assumptions and limitations
-- Single asset positions and multi asset weights only.
-- No share accounting, cash, borrow/financing, corporate actions, intrabar simulation, partial fills, or advanced market impact.
-- Costs are applied only on trades (changes in holdings), not every bar.
+- Single asset positions and multi asset weights are supported.
+- Trade and cash accounting is execution aware and share based, with simple commission and spread models.
+- No share based borrow limits, cash constraints, corporate actions, intrabar simulation, partial fills, or advanced market impact.
 - Returns are simple percentage returns from prices.
 
 ## Public API
 ```python
-from vector_bt import backtest_positions, backtest_weights
+from vector_bt import (
+    backtest_positions,
+    backtest_weights,
+    backtest_weights_with_cash_accounting,
+)
 
 # Single asset positions
 result = backtest_positions(
@@ -28,17 +32,30 @@ result = backtest_weights(
     cost_model: CostModel | None = None,
     constraints: WeightConstraints | None = None,
 )
+
+# Multi asset trade and cash accounting
+result = backtest_weights_with_cash_accounting(
+    prices: pandas.DataFrame,
+    target_weights: pandas.DataFrame,
+    lag: int = 1,
+    constraints: WeightConstraints | None = None,
+    execution: ExecutionConfig | None = None,
+    trade_cost_model: TradeCostModel | None = None,
+    financing: FinancingConfig | None = None,
+)
 ```
 
 Rules:
 - `prices` and `target_position` must align on index for position backtests.
-- `prices` and `target_weights` must align on both index and columns for weight backtests.
+- `prices` and `target_weights` must align on both index and columns for weight and cash accounting backtests.
 - `lag` must be >= 0. `lag=0` is allowed but can introduce lookahead if targets are not lag-safe.
 - Inputs accept Series or single-column DataFrame for positions; weights require DataFrames. Internally all math is 2D `(t, n)` arrays.
 
-## Examples (notebook)
+## Examples (notebooks)
 ```bash
-jupyter notebook examples/multi_asset_demo.ipynb
+jupyter notebook examples/single_asset_positions_demo.ipynb
+jupyter notebook examples/multi_asset_weights_demo.ipynb
+jupyter notebook examples/multi_asset_cash_accounting_execution_demo.ipynb
 ```
 
 ## Lag and lookahead
@@ -49,11 +66,21 @@ Execution lag shifts target positions/weights forward by `lag` bars:
 - With `lag=0`, you can accidentally use same-bar information; use with care.
 
 ## Cost modelling
-Two simple models are included:
+Two simple models are included for weight space backtests:
 - `FixedBpsCost`: applies costs based on trade notional and converts to return space by dividing by the (gross) equity curve.
 - `FixedBpsOnTurnoverCost`: applies costs based on weight turnover per bar: `bps / 1e4 * sum(abs(trades))`.
 
-Both are designed to be easy to replace with more detailed models later.
+Trade and cash accounting uses cash-based costs applied at trade time:
+- `CommissionPerShareCost`: `abs(trade_shares) * commission_per_share`
+- `HalfSpreadBpsCost`: `abs(trade_shares) * execution_price * half_spread_bps / 1e4`
+- `CompositeTradeCostModel`: sums multiple components
+
+## Execution and financing
+Cash accounting is execution aware and share based:
+- Target weights are converted to target shares using execution prices at each rebalance.
+- Trades update cash and shares, and equity is marked to market each bar.
+- `ExecutionConfig` can provide a separate execution price DataFrame for next-open style execution.
+- `FinancingConfig` optionally applies cash interest and borrow costs per bar.
 
 ## Constraints
 `WeightConstraints` applies basic row-wise limits for weight backtests, in this order:
@@ -62,9 +89,10 @@ Both are designed to be easy to replace with more detailed models later.
 3. Rescale rows to enforce `gross_limit` if set.
 
 ## Outputs
-`BacktestResult` supports both workflows:
+`BacktestResult` supports all workflows:
 - Asset-level fields are Series for single asset and DataFrames for multi asset.
-- Portfolio-level fields (`gross_returns`, `net_returns`, `equity`, `turnover`) are Series for both.
+- Portfolio-level fields (`gross_returns`, `net_returns`, `equity`, `turnover`) are Series for all modes.
+- Cash accounting additionally includes shares, cash, execution prices, trade shares, trade notional, and cash costs.
 - `to_frame()` returns a portfolio-level view for quick inspection.
 - `trade_log()` returns one row per trade event (and per asset for multi asset).
 

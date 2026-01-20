@@ -6,19 +6,39 @@ from typing import Optional
 import pandas as pd
 
 from vector_bt.sim.constraints import WeightConstraints
-from vector_bt.sim.costs import CostModel, FixedBpsCost, FixedBpsOnTurnoverCost
-from vector_bt.sim.engine import run_backtest, run_backtest_weights
+from vector_bt.sim.costs import (
+    CommissionPerShareCost,
+    CompositeTradeCostModel,
+    CostModel,
+    FixedBpsCost,
+    FixedBpsOnTurnoverCost,
+    HalfSpreadBpsCost,
+    TradeCostModel,
+)
+from vector_bt.sim.engine import (
+    run_backtest,
+    run_backtest_weights,
+    run_backtest_weights_with_cash_accounting,
+)
+from vector_bt.sim.execution import ExecutionConfig, FinancingConfig
 from vector_bt.sim.results import BacktestResult
 from vector_bt.utils.checks import normalize_inputs, validate_lag, validate_weights_inputs
 
 __all__ = [
     "backtest_positions",
     "backtest_weights",
+    "backtest_weights_with_cash_accounting",
     "BacktestResult",
     "CostModel",
+    "TradeCostModel",
     "FixedBpsCost",
     "FixedBpsOnTurnoverCost",
+    "CommissionPerShareCost",
+    "HalfSpreadBpsCost",
+    "CompositeTradeCostModel",
     "WeightConstraints",
+    "ExecutionConfig",
+    "FinancingConfig",
 ]
 
 
@@ -85,4 +105,47 @@ def backtest_weights(
         lag=lag,
         cost_model=cost_model,
         constraints=constraints,
+    )
+
+
+def backtest_weights_with_cash_accounting(
+    prices: pd.DataFrame,
+    target_weights: pd.DataFrame,
+    lag: int = 1,
+    constraints: Optional[WeightConstraints] = None,
+    execution: Optional[ExecutionConfig] = None,
+    trade_cost_model: Optional[TradeCostModel] = None,
+    financing: Optional[FinancingConfig] = None,
+) -> BacktestResult:
+    """Run a multi asset backtest with trade and cash accounting.
+
+    Parameters
+    ----------
+    prices:
+        DataFrame of mark prices. Must align on index and columns with target_weights.
+    target_weights:
+        DataFrame of target weights. Must align on index and columns with prices.
+    lag:
+        Execution lag in bars. lag=0 is allowed but risky due to lookahead.
+    constraints:
+        Optional weight constraints applied to target weights.
+    execution:
+        Execution settings such as initial equity and execution prices.
+    trade_cost_model:
+        Trade cost model applied in cash terms at trade time.
+    financing:
+        Financing configuration for cash and borrow accruals.
+    """
+
+    validate_lag(lag)
+    prices_df, weights_df = validate_weights_inputs(prices, target_weights)
+
+    return run_backtest_weights_with_cash_accounting(
+        prices_df=prices_df,
+        target_weights_df=weights_df,
+        lag=lag,
+        constraints=constraints,
+        execution=execution,
+        trade_cost_model=trade_cost_model,
+        financing=financing,
     )
