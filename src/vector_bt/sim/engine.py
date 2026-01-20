@@ -1,0 +1,188 @@
+from __future__ import annotations
+
+from typing import Optional
+
+import numpy as np
+import pandas as pd
+
+from vector_bt.sim.constraints import WeightConstraints
+from vector_bt.sim.costs import CostModel
+from vector_bt.sim.execution import apply_execution_lag, compute_trades
+from vector_bt.sim.returns import compute_simple_returns
+from vector_bt.sim.results import BacktestResult
+from vector_bt.utils.checks import to_2d_array, to_2d_matrix, validate_weights_inputs
+
+
+def _series_from_array(array: np.ndarray, index: pd.Index, name: str) -> pd.Series:
+    if array.ndim != 2 or array.shape[1] != 1:
+        raise ValueError("array must be a 2D single-column array")
+    return pd.Series(array[:, 0], index=index, name=name)
+
+
+def _dataframe_from_array(
+    array: np.ndarray, index: pd.Index, columns: pd.Index, name: str
+) -> pd.DataFrame:
+    if array.ndim != 2:
+        raise ValueError(f"{name} must be a 2D array")
+    return pd.DataFrame(array, index=index, columns=columns)
+
+
+def _build_cost_config(cost_model: Optional[CostModel]) -> dict:
+    if cost_model is None:
+        return {"model": None}
+    if hasattr(cost_model, "metadata"):
+        return {"model": cost_model.metadata()}
+    return {"model": {"name": cost_model.__class__.__name__}}
+
+
+def _coerce_costs_2d(costs: np.ndarray, target_shape: tuple[int, int]) -> np.ndarray:
+    if costs.ndim == 1:
+        costs = costs.reshape(-1, 1)
+    if costs.shape != target_shape:
+        raise ValueError("costs shape does not match expected 2D shape")
+    return costs
+
+
+def _coerce_costs_1d(costs: np.ndarray, expected_len: int) -> np.ndarray:
+    if costs.ndim == 2:
+        if costs.shape[1] == 1:
+            costs = costs[:, 0]
+        else:
+            costs = costs.sum(axis=1)
+    if costs.ndim != 1 or costs.shape[0] != expected_len:
+        raise ValueError("costs shape does not match expected 1D length")
+    return costs
+
+
+def run_backtest(
+    prices_df: pd.DataFrame,
+    target_position_df: pd.DataFrame,
+    lag: int,
+    cost_model: Optional[CostModel],
+) -> BacktestResult:
+    index = prices_df.index
+    prices = to_2d_array(prices_df, "prices")
+    target_position = to_2d_array(target_position_df, "target_position")
+
+    returns = compute_simple_returns(prices)
+    holdings = apply_execution_lag(target_position, lag)
+
+    safe_holdings = np.nan_to_num(holdings, nan=0.0)
+    trades = compute_trades(holdings)
+
+    gross_returns = safe_holdings * returns
+    gross_equity = np.cumprod(1.0 + gross_returns, axis=0)
+
+    turnover = np.abs(trades)
+    turnover_notional = turnover * prices
+
+    if cost_model is None:
+        costs = np.zeros_like(gross_returns)
+    else:
+        meta = {
+            "turnover": turnover,
+            "turnover_notional": turnover_notional,
+            "equity": gross_equity,
+        }
+        costs = cost_model.compute(trades=trades, prices=prices, meta=meta)
+        costs = _coerce_costs_2d(costs, gross_returns.shape)
+
+    net_returns = gross_returns - costs
+    net_equity = np.cumprod(1.0 + net_returns, axis=0)
+
+    return BacktestResult(
+        index=index,
+        prices=_series_from_array(prices, index, "prices"),
+        returns=_series_from_array(returns, index, "returns"),
+        asset_returns=None,
+        target_position=_series_from_array(target_position, index, "target_position"),
+        target_weights=None,
+        holdings=_series_from_array(holdings, index, "holdings"),
+        held_weights=None,
+        trades=_series_from_array(trades, index, "trades"),
+        gross_returns=_series_from_array(gross_returns, index, "gross_returns"),
+        costs=_series_from_array(costs, index, "costs"),
+        net_returns=_series_from_array(net_returns, index, "net_returns"),
+        gross_equity=_series_from_array(gross_equity, index, "gross_equity"),
+        net_equity=_series_from_array(net_equity, index, "net_equity"),
+        turnover=_series_from_array(turnover, index, "turnover"),
+        config={"lag": lag, "costs": _build_cost_config(cost_model)},
+    )
+
+
+def run_backtest_weights(
+    prices_df: pd.DataFrame,
+    target_weights_df: pd.DataFrame,
+    lag: int,
+    cost_model: Optional[CostModel],
+    constraints: Optional[WeightConstraints],
+) -> BacktestResult:
+    prices_df, target_weights_df = validate_weights_inputs(prices_df, target_weights_df)
+    index = prices_df.index
+    columns = prices_df.columns
+
+    if constraints is not None:
+        target_weights_df = constraints.apply(target_weights_df)
+
+    prices = to_2d_matrix(prices_df, "prices")
+    target_weights = to_2d_matrix(target_weights_df, "target_weights")
+
+    asset_returns = compute_simple_returns(prices)
+    held_weights = apply_execution_lag(target_weights, lag)
+
+    safe_held = np.nan_to_num(held_weights, nan=0.0)
+    trades = compute_trades(held_weights)
+
+    gross_returns = (safe_held * asset_returns).sum(axis=1)
+    gross_equity = np.cumprod(1.0 + gross_returns)
+
+    turnover = np.abs(trades).sum(axis=1)
+
+    if cost_model is None:
+        costs = np.zeros_like(gross_returns)
+    else:
+        meta = {
+            "turnover": np.abs(trades),
+            "turnover_sum": turnover,
+            "equity": gross_equity,
+        }
+        costs = cost_model.compute(trades=trades, prices=prices, meta=meta)
+        costs = _coerce_costs_1d(costs, expected_len=len(index))
+
+    net_returns = gross_returns - costs
+    net_equity = np.cumprod(1.0 + net_returns)
+
+    prices_out = _dataframe_from_array(prices, index, columns, "prices")
+    asset_returns_out = _dataframe_from_array(
+        asset_returns, index, columns, "asset_returns"
+    )
+    target_weights_out = _dataframe_from_array(
+        target_weights, index, columns, "target_weights"
+    )
+    held_weights_out = _dataframe_from_array(
+        held_weights, index, columns, "held_weights"
+    )
+    trades_out = _dataframe_from_array(trades, index, columns, "trades")
+
+    return BacktestResult(
+        index=index,
+        prices=prices_out,
+        returns=asset_returns_out,
+        asset_returns=asset_returns_out,
+        target_position=target_weights_out,
+        target_weights=target_weights_out,
+        holdings=held_weights_out,
+        held_weights=held_weights_out,
+        trades=trades_out,
+        gross_returns=pd.Series(gross_returns, index=index, name="gross_returns"),
+        costs=pd.Series(costs, index=index, name="costs"),
+        net_returns=pd.Series(net_returns, index=index, name="net_returns"),
+        gross_equity=pd.Series(gross_equity, index=index, name="gross_equity"),
+        net_equity=pd.Series(net_equity, index=index, name="net_equity"),
+        turnover=pd.Series(turnover, index=index, name="turnover"),
+        config={
+            "lag": lag,
+            "costs": _build_cost_config(cost_model),
+            "constraints": None if constraints is None else constraints.__dict__,
+        },
+    )
