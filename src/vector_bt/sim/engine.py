@@ -92,6 +92,11 @@ def _validate_execution_prices(
     return execution_prices
 
 
+def _validate_positive_prices(prices: np.ndarray, name: str) -> None:
+    if np.any(prices <= 0):
+        raise ValueError(f"{name} must be positive")
+
+
 def run_backtest(
     prices_df: pd.DataFrame,
     target_position_df: pd.DataFrame,
@@ -103,7 +108,9 @@ def run_backtest(
     target_position = to_2d_array(target_position_df, "target_position")
 
     returns = compute_simple_returns(prices)
-    holdings = apply_execution_lag(target_position, lag)
+    execution_prices = prices.copy()
+    execution_prices[1:] = prices[:-1]
+    holdings = apply_execution_lag(target_position, lag + 1)
 
     safe_holdings = np.nan_to_num(holdings, nan=0.0)
     trades = compute_trades(holdings)
@@ -112,7 +119,7 @@ def run_backtest(
     gross_equity = np.cumprod(1.0 + gross_returns, axis=0)
 
     turnover = np.abs(trades)
-    turnover_notional = turnover * prices
+    turnover_notional = turnover * execution_prices
 
     if cost_model is None:
         costs = np.zeros_like(gross_returns)
@@ -122,7 +129,7 @@ def run_backtest(
             "turnover_notional": turnover_notional,
             "equity": gross_equity,
         }
-        costs = cost_model.compute(trades=trades, prices=prices, meta=meta)
+        costs = cost_model.compute(trades=trades, prices=execution_prices, meta=meta)
         costs = _coerce_costs_2d(costs, gross_returns.shape)
 
     net_returns = gross_returns - costs
@@ -166,7 +173,9 @@ def run_backtest_weights(
     target_weights = to_2d_matrix(target_weights_df, "target_weights")
 
     asset_returns = compute_simple_returns(prices)
-    held_weights = apply_execution_lag(target_weights, lag)
+    execution_prices = prices.copy()
+    execution_prices[1:] = prices[:-1]
+    held_weights = apply_execution_lag(target_weights, lag + 1)
 
     safe_held = np.nan_to_num(held_weights, nan=0.0)
     trades = compute_trades(held_weights)
@@ -184,7 +193,7 @@ def run_backtest_weights(
             "turnover_sum": turnover,
             "equity": gross_equity,
         }
-        costs = cost_model.compute(trades=trades, prices=prices, meta=meta)
+        costs = cost_model.compute(trades=trades, prices=execution_prices, meta=meta)
         costs = _coerce_costs_1d(costs, expected_len=len(index))
 
     net_returns = gross_returns - costs
@@ -256,7 +265,8 @@ def run_backtest_weights_with_cash_accounting(
     target_weights = to_2d_matrix(target_weights_df, "target_weights")
 
     asset_returns = compute_simple_returns(prices)
-    held_weights = apply_execution_lag(target_weights, lag)
+    _validate_positive_prices(execution_prices, "execution_prices")
+    held_weights = apply_execution_lag(target_weights, lag + 1)
     safe_weights = np.nan_to_num(held_weights, nan=0.0)
 
     t_len, n_assets = prices.shape
@@ -280,12 +290,17 @@ def run_backtest_weights_with_cash_accounting(
     current_cash = float(execution.initial_equity)
     last_target_weights: Optional[np.ndarray] = None
 
-    for t in range(t_len):
-        weights_t = safe_weights[t]
-        mark_prices = prices[t]
-        exec_prices = execution_prices[t]
+    equity_pre_trade[0] = current_cash
+    cash[0] = current_cash
+    equity[0] = current_cash
 
-        equity_pre = current_cash + np.sum(current_shares * mark_prices)
+    for t in range(1, t_len):
+        weights_t = safe_weights[t]
+        mark_prices_prev = prices[t - 1]
+        mark_prices = prices[t]
+        exec_prices = execution_prices[t - 1]
+
+        equity_pre = current_cash + np.sum(current_shares * mark_prices_prev)
         equity_pre_trade[t] = equity_pre
 
         if last_target_weights is None:
@@ -295,8 +310,7 @@ def run_backtest_weights_with_cash_accounting(
 
         if execution.rebalance_each_bar or weights_changed:
             dollar_target = weights_t * equity_pre
-            with np.errstate(divide="ignore", invalid="ignore"):
-                shares_target = np.where(exec_prices == 0, 0.0, dollar_target / exec_prices)
+            shares_target = dollar_target / exec_prices
             if not execution.allow_fractional_shares:
                 shares_target = np.round(shares_target)
             trade_shares_t = shares_target - current_shares
@@ -322,9 +336,9 @@ def run_backtest_weights_with_cash_accounting(
         current_cash = current_cash - np.sum(trade_shares_t * exec_prices) - total_trade_cost
         current_shares = shares_target
 
-        cash_interest = current_cash * cash_rate[t] / financing.periods_per_year
-        short_notional = np.sum(np.maximum(-current_shares, 0.0) * mark_prices)
-        borrow_cost_t = short_notional * borrow_rate[t] / financing.periods_per_year
+        cash_interest = current_cash * cash_rate[t - 1] / financing.periods_per_year
+        short_notional = np.sum(np.maximum(-current_shares, 0.0) * mark_prices_prev)
+        borrow_cost_t = short_notional * borrow_rate[t - 1] / financing.periods_per_year
         current_cash = current_cash + cash_interest - borrow_cost_t
 
         financing_pnl[t] = cash_interest
@@ -340,16 +354,30 @@ def run_backtest_weights_with_cash_accounting(
 
     net_returns = np.zeros(t_len, dtype=float)
     if t_len > 1:
-        net_returns[1:] = equity[1:] / np.where(equity[:-1] == 0, 1.0, equity[:-1]) - 1.0
+        denom = equity[:-1]
+        net_returns[1:] = (
+            np.divide(equity[1:], denom, out=np.full_like(denom, np.nan), where=denom != 0)
+            - 1.0
+        )
 
     trade_costs_cash = trade_costs_by_asset.sum(axis=1)
-    cost_returns = trade_costs_cash / np.where(equity_pre_trade == 0, 1.0, equity_pre_trade)
+    cost_returns = np.divide(
+        trade_costs_cash,
+        equity_pre_trade,
+        out=np.full_like(trade_costs_cash, np.nan),
+        where=equity_pre_trade != 0,
+    )
     gross_returns = net_returns + cost_returns
 
     gross_equity = execution.initial_equity * np.cumprod(1.0 + gross_returns)
     net_equity = pd.Series(equity, index=index, name="net_equity")
 
-    turnover = trade_notional / np.where(equity_pre_trade == 0, 1.0, equity_pre_trade)
+    turnover = np.divide(
+        trade_notional,
+        equity_pre_trade,
+        out=np.full_like(trade_notional, np.nan),
+        where=equity_pre_trade != 0,
+    )
 
     prices_out = _dataframe_from_array(prices, index, columns, "prices")
     execution_prices_out = _dataframe_from_array(

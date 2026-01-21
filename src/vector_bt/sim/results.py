@@ -35,6 +35,27 @@ class BacktestResult:
     financing_pnl: Optional[pd.Series] = None
     borrow_cost: Optional[pd.Series] = None
 
+    def __post_init__(self) -> None:
+        if isinstance(self.returns, pd.DataFrame):
+            if self.asset_returns is None or self.asset_returns is not self.returns:
+                object.__setattr__(self, "asset_returns", self.returns)
+        elif self.asset_returns is not None and isinstance(self.asset_returns, pd.DataFrame):
+            object.__setattr__(self, "returns", self.asset_returns)
+
+        if self.target_weights is not None and isinstance(self.target_weights, pd.DataFrame):
+            if self.target_position is None or self.target_position is not self.target_weights:
+                object.__setattr__(self, "target_position", self.target_weights)
+        elif self.target_position is not None and isinstance(self.target_position, pd.DataFrame):
+            if self.target_weights is None or self.target_weights is not self.target_position:
+                object.__setattr__(self, "target_weights", self.target_position)
+
+        if self.held_weights is not None and isinstance(self.held_weights, pd.DataFrame):
+            if self.holdings is None or self.holdings is not self.held_weights:
+                object.__setattr__(self, "holdings", self.held_weights)
+        elif self.holdings is not None and isinstance(self.holdings, pd.DataFrame):
+            if self.held_weights is None or self.held_weights is not self.holdings:
+                object.__setattr__(self, "held_weights", self.holdings)
+
     def to_frame(self) -> pd.DataFrame:
         """Return a DataFrame with core portfolio outputs."""
         if isinstance(self.trades, pd.DataFrame):
@@ -97,9 +118,10 @@ class BacktestResult:
             sides = np.where(trade_shares > 0, "buy", "sell")
 
             if self.execution_prices is not None:
-                exec_prices = self.execution_prices.stack().reindex(trade_index).values
+                exec_price_df = self.execution_prices.shift(1)
             else:
-                exec_prices = self.prices.stack().reindex(trade_index).values
+                exec_price_df = self.prices.shift(1)
+            exec_prices = exec_price_df.stack().reindex(trade_index).values
 
             trade_notional = np.abs(trade_shares) * exec_prices
 
@@ -113,9 +135,9 @@ class BacktestResult:
             elif self.trade_costs_cash is not None:
                 costs_per_bar = self.trade_costs_cash.reindex(trades_df.index)
                 if self.execution_prices is not None:
-                    notional_df = trades_df.abs() * self.execution_prices
+                    notional_df = trades_df.abs() * self.execution_prices.shift(1)
                 else:
-                    notional_df = trades_df.abs() * self.prices
+                    notional_df = trades_df.abs() * self.prices.shift(1)
                 total_notional = notional_df.sum(axis=1).replace(0, np.nan)
                 weights = (
                     notional_df.div(total_notional, axis=0)
@@ -154,9 +176,11 @@ class BacktestResult:
             sides = np.where(trade_sizes > 0, "buy", "sell")
 
             if isinstance(self.prices, pd.DataFrame):
-                prices = self.prices.stack().reindex(trade_index).values
+                prices = self.prices.shift(1).stack().reindex(trade_index).values
             else:
-                prices = np.repeat(self.prices.values, trades_df.shape[1])[mask.values.flatten()]
+                prices = np.repeat(
+                    self.prices.shift(1).values, trades_df.shape[1]
+                )[mask.values.flatten()]
 
             if isinstance(self.costs, pd.DataFrame):
                 costs = self.costs.stack().reindex(trade_index).values
@@ -186,7 +210,7 @@ class BacktestResult:
             )
 
         sides = np.where(trades.values > 0, "buy", "sell")
-        prices = self.prices[trade_mask].values
+        prices = self.prices.shift(1)[trade_mask].values
         costs = (
             self.costs[trade_mask].values
             if isinstance(self.costs, pd.Series)

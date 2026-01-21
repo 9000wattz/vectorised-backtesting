@@ -249,7 +249,7 @@ def _import_cvxpy():
         import cvxpy as cp
     except ImportError as exc:
         raise ImportError(
-            "cvxpy is required for the constrained optimiser. Install with pip install '.[optim]'"
+            "cvxpy is required for the constrained optimiser. Install with pip install \"vector-bt[optim]\""
         ) from exc
     return cp
 

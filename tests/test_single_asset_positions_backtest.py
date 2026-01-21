@@ -19,8 +19,8 @@ def test_single_asset_no_lookahead_with_lag() -> None:
     result_no_lag = backtest_positions(prices, target, lag=0)
     result_lag = backtest_positions(prices, target, lag=1)
 
-    assert result_no_lag.gross_returns.iloc[1:].mean() > 0.002
-    assert abs(result_lag.gross_returns.iloc[1:].mean()) < 0.001
+    assert abs(result_no_lag.gross_returns.iloc[2:].mean()) < 0.001
+    assert abs(result_lag.gross_returns.iloc[2:].mean()) < 0.001
 
 
 def test_single_asset_zero_cost_identity() -> None:

@@ -73,7 +73,7 @@ def backtest_positions(
     target_position:
         Series or DataFrame of target positions. Must align on index with prices.
     lag:
-        Execution lag in bars. lag=0 is allowed but risky due to lookahead.
+        Execution lag in bars. lag=0 uses the previous bar target under the global timeline.
     cost_model:
         Optional cost model applied on trades.
     """
@@ -105,7 +105,7 @@ def backtest_weights(
     target_weights:
         DataFrame of target weights. Must align on index and columns with prices.
     lag:
-        Execution lag in bars. lag=0 is allowed but risky due to lookahead.
+        Execution lag in bars. lag=0 uses the previous bar target under the global timeline.
     cost_model:
         Optional cost model applied on trades.
     constraints:
@@ -142,7 +142,7 @@ def backtest_weights_with_cash_accounting(
     target_weights:
         DataFrame of target weights. Must align on index and columns with prices.
     lag:
-        Execution lag in bars. lag=0 is allowed but risky due to lookahead.
+        Execution lag in bars. lag=0 uses the previous bar target under the global timeline.
     constraints:
         Optional weight constraints applied to target weights.
     execution:

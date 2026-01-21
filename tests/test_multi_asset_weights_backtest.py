@@ -66,8 +66,8 @@ def test_multi_asset_lag_prevents_lookahead() -> None:
     result_no_lag = backtest_weights(prices, weights_df, lag=0)
     result_lag = backtest_weights(prices, weights_df, lag=1)
 
-    assert result_no_lag.gross_returns.iloc[1:].mean() > 0.001
-    assert abs(result_lag.gross_returns.iloc[1:].mean()) < 0.0005
+    assert abs(result_no_lag.gross_returns.iloc[2:].mean()) < 0.0005
+    assert abs(result_lag.gross_returns.iloc[2:].mean()) < 0.0005
 
 
 def test_multi_asset_weight_constraints_apply() -> None:

@@ -26,9 +26,12 @@ def sma_crossover(
     fast_sma = simple_moving_average(series, fast)
     slow_sma = simple_moving_average(series, slow)
 
-    if long_only:
-        signal = np.where(fast_sma > slow_sma, 1.0, 0.0)
-    else:
-        signal = np.where(fast_sma > slow_sma, 1.0, -1.0)
+    valid = fast_sma.notna() & slow_sma.notna()
+    signal = pd.Series(np.nan, index=series.index, name="target_position", dtype=float)
 
-    return pd.Series(signal, index=series.index, name="target_position")
+    if long_only:
+        signal.loc[valid] = np.where(fast_sma[valid] > slow_sma[valid], 1.0, 0.0)
+    else:
+        signal.loc[valid] = np.where(fast_sma[valid] > slow_sma[valid], 1.0, -1.0)
+
+    return signal
