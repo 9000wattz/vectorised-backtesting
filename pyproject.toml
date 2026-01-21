@@ -4,13 +4,32 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vector-bt"
-version = "0.0.0"
+version = "0.1.0"
 description = "Single-asset vectorized backtester"
 readme = "README.md"
 requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Vector BT Contributors" }]
+keywords = ["backtesting", "portfolio", "trading", "quant", "finance"]
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Operating System :: OS Independent",
+  "Topic :: Office/Business :: Financial",
+]
+dependencies = ["numpy", "pandas"]
+
+[project.urls]
+Homepage = "https://github.com/your-org/vector-bt"
+Repository = "https://github.com/your-org/vector-bt"
+Issues = "https://github.com/your-org/vector-bt/issues"
 
 [project.optional-dependencies]
 optim = ["cvxpy"]
+dev = ["pytest"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

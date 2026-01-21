@@ -81,11 +81,11 @@ result = backtest_weights(prices, target_weights, lag=1)
 
 ## Examples (notebooks)
 ```bash
-jupyter notebook examples/single_asset_positions_demo.ipynb
-jupyter notebook examples/multi_asset_weights_demo.ipynb
-jupyter notebook examples/multi_asset_cash_accounting_execution_demo.ipynb
-jupyter notebook examples/optimiser_constrained_mean_variance_with_exposure_and_group_limits_demo.ipynb
-jupyter notebook examples/optimiser_analytic_mean_variance_to_backtest_demo.ipynb
+jupyter notebook examples/01_single_asset_positions.ipynb
+jupyter notebook examples/02_multi_asset_weights.ipynb
+jupyter notebook examples/03_cash_accounting_execution.ipynb
+jupyter notebook examples/04_optimiser_constrained_mean_variance.ipynb
+jupyter notebook examples/05_optimiser_analytic_to_backtest.ipynb
 ```
 
 ## Lag and lookahead
