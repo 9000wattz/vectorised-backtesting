@@ -1,6 +1,6 @@
 # Vector BT
 
-Minimal vectorised backtester with explicit execution lag, trade-based costs, and a compact results object. Supports single asset positions, multi asset weights, and execution aware trade and cash accounting.
+Minimal vectorised backtester with explicit execution lag, trade-based costs, and a compact results object. Supports single asset positions, multi asset weights, execution aware trade and cash accounting, and a constrained optimiser.
 
 ## Assumptions and limitations
 - Single asset positions and multi asset weights are supported.
@@ -60,7 +60,6 @@ The optimiser module provides analytic solvers for full investment portfolios us
 
 Limitations:
 - Unconstrained, full investment only (no box, group, factor, or turnover constraints).
-- No cvxpy or numerical solvers yet.
 
 Example:
 ```python
@@ -85,6 +84,7 @@ result = backtest_weights(prices, target_weights, lag=1)
 jupyter notebook examples/single_asset_positions_demo.ipynb
 jupyter notebook examples/multi_asset_weights_demo.ipynb
 jupyter notebook examples/multi_asset_cash_accounting_execution_demo.ipynb
+jupyter notebook examples/optimiser_constrained_mean_variance_with_exposure_and_group_limits_demo.ipynb
 jupyter notebook examples/optimiser_analytic_mean_variance_to_backtest_demo.ipynb
 ```
 
@@ -111,6 +111,38 @@ Cash accounting is execution aware and share based:
 - Trades update cash and shares, and equity is marked to market each bar.
 - `ExecutionConfig` can provide a separate execution price DataFrame for next-open style execution.
 - `FinancingConfig` optionally applies cash interest and borrow costs per bar.
+
+
+## Constrained optimiser
+The constrained optimiser solves a mean variance objective with a cvxpy backend and returns auditable diagnostics. It uses a convex solver, reports slack summaries, and surfaces feasibility via solver status; duals are not exposed yet.
+
+Install the optional dependency:
+```bash
+pip install ".[optim]"
+```
+
+Example usage:
+```python
+from vector_bt import OptimisationConstraints, solve_mean_variance
+
+constraints = OptimisationConstraints(
+    max_abs_weight=0.2,
+    gross_limit=1.0,
+)
+
+result = solve_mean_variance(mu, cov, constraints=constraints, net_target=0.0)
+weights = result.weights
+```
+
+Constraints supported:
+- Budget: sum(weights) == net_target
+- Box: min_weight/max_weight and max_abs_weight
+- Gross exposure limit
+- Group gross and net limits
+- Exposure targets with tolerances
+
+Limitations:
+- No turnover penalties, transaction cost objectives, factor risk models, or robust optimisation.
 
 ## Constraints
 `WeightConstraints` applies basic row-wise limits for weight backtests, in this order:

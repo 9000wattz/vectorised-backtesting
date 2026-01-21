@@ -5,6 +5,15 @@ from typing import Optional
 
 import pandas as pd
 
+from vector_bt.optim import (
+    OptimisationConstraints,
+    estimate_cov,
+    estimate_mu,
+    mean_variance_weights,
+    minimum_variance_weights,
+    returns_from_prices,
+    solve_mean_variance,
+)
 from vector_bt.sim.constraints import WeightConstraints
 from vector_bt.sim.costs import (
     CommissionPerShareCost,
@@ -23,9 +32,6 @@ from vector_bt.sim.engine import (
 from vector_bt.sim.execution import ExecutionConfig, FinancingConfig
 from vector_bt.sim.results import BacktestResult
 from vector_bt.utils.checks import normalize_inputs, validate_lag, validate_weights_inputs
-from vector_bt.optim.estimators import estimate_cov, estimate_mu
-from vector_bt.optim.solvers import mean_variance_weights, minimum_variance_weights
-from vector_bt.optim.types import OptimisationResult
 
 __all__ = [
     "backtest_positions",
@@ -42,11 +48,13 @@ __all__ = [
     "WeightConstraints",
     "ExecutionConfig",
     "FinancingConfig",
+    "solve_mean_variance",
+    "OptimisationConstraints",
+    "estimate_cov",
+    "estimate_mu",
+    "returns_from_prices",
     "mean_variance_weights",
     "minimum_variance_weights",
-    "estimate_mu",
-    "estimate_cov",
-    "OptimisationResult",
 ]
 
 

@@ -9,6 +9,9 @@ description = "Single-asset vectorized backtester"
 readme = "README.md"
 requires-python = ">=3.10"
 
+[project.optional-dependencies]
+optim = ["cvxpy"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
