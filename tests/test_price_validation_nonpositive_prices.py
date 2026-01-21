@@ -3,7 +3,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from vector_bt import (
+from vectorised_backtesting import (
     ExecutionConfig,
     backtest_positions,
     backtest_weights,

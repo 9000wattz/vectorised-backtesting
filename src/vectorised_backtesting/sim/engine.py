@@ -5,12 +5,12 @@ from typing import Optional
 import numpy as np
 import pandas as pd
 
-from vector_bt.sim.constraints import WeightConstraints
-from vector_bt.sim.costs import CostModel, TradeCostModel
-from vector_bt.sim.execution import ExecutionConfig, FinancingConfig, apply_execution_lag, compute_trades
-from vector_bt.sim.returns import compute_simple_returns
-from vector_bt.sim.results import BacktestResult
-from vector_bt.utils.checks import to_2d_array, to_2d_matrix, validate_weights_inputs
+from vectorised_backtesting.sim.constraints import WeightConstraints
+from vectorised_backtesting.sim.costs import CostModel, TradeCostModel
+from vectorised_backtesting.sim.execution import ExecutionConfig, FinancingConfig, apply_execution_lag, compute_trades
+from vectorised_backtesting.sim.returns import compute_simple_returns
+from vectorised_backtesting.sim.results import BacktestResult
+from vectorised_backtesting.utils.checks import to_2d_array, to_2d_matrix, validate_weights_inputs
 
 
 def _series_from_array(array: np.ndarray, index: pd.Index, name: str) -> pd.Series:

@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from vector_bt.signals.utils import simple_moving_average
+from vectorised_backtesting.signals.utils import simple_moving_average
 
 
 def sma_crossover(

@@ -3,7 +3,7 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "vector-bt"
+name = "vectorised-backtesting"
 version = "0.0.0"
 description = "Single-asset vectorized backtester"
 readme = "README.md"

@@ -3,8 +3,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from vector_bt import estimate_cov, estimate_mu
-from vector_bt.optim.estimators import returns_from_prices
+from vectorised_backtesting import estimate_cov, estimate_mu
+from vectorised_backtesting.optim.estimators import returns_from_prices
 
 
 def test_estimators_shapes_and_alignment() -> None:

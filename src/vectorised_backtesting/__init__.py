@@ -5,7 +5,7 @@ from typing import Optional
 
 import pandas as pd
 
-from vector_bt.optim import (
+from vectorised_backtesting.optim import (
     OptimisationConstraints,
     estimate_cov,
     estimate_mu,
@@ -14,8 +14,8 @@ from vector_bt.optim import (
     returns_from_prices,
     solve_mean_variance,
 )
-from vector_bt.sim.constraints import WeightConstraints
-from vector_bt.sim.costs import (
+from vectorised_backtesting.sim.constraints import WeightConstraints
+from vectorised_backtesting.sim.costs import (
     CommissionPerShareCost,
     CompositeTradeCostModel,
     CostModel,
@@ -24,14 +24,14 @@ from vector_bt.sim.costs import (
     HalfSpreadBpsCost,
     TradeCostModel,
 )
-from vector_bt.sim.engine import (
+from vectorised_backtesting.sim.engine import (
     run_backtest,
     run_backtest_weights,
     run_backtest_weights_with_cash_accounting,
 )
-from vector_bt.sim.execution import ExecutionConfig, FinancingConfig
-from vector_bt.sim.results import BacktestResult
-from vector_bt.utils.checks import normalize_inputs, validate_lag, validate_weights_inputs
+from vectorised_backtesting.sim.execution import ExecutionConfig, FinancingConfig
+from vectorised_backtesting.sim.results import BacktestResult
+from vectorised_backtesting.utils.checks import normalize_inputs, validate_lag, validate_weights_inputs
 
 __all__ = [
     "backtest_positions",

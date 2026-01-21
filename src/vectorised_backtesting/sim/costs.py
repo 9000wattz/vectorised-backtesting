@@ -5,7 +5,7 @@ from typing import Any, Dict, Iterable, List, Protocol
 
 import numpy as np
 
-from vector_bt.sim.types import Array2D, MetaData
+from vectorised_backtesting.sim.types import Array2D, MetaData
 
 
 class CostModel(Protocol):

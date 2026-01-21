@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from vector_bt import backtest_weights
+from vectorised_backtesting import backtest_weights
 
 
 def test_multi_asset_weights_no_lookahead_with_lag_zero() -> None:

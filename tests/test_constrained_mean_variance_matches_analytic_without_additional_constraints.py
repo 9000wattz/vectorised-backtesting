@@ -4,8 +4,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from vector_bt.optim.constraints import OptimisationConstraints
-from vector_bt.optim.solvers import mean_variance_weights, solve_mean_variance
+from vectorised_backtesting.optim.constraints import OptimisationConstraints
+from vectorised_backtesting.optim.solvers import mean_variance_weights, solve_mean_variance
 
 
 pytest.importorskip("cvxpy")

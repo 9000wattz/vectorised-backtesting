@@ -3,8 +3,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from vector_bt.optim.constraints import OptimisationConstraints
-from vector_bt.optim.solvers import solve_mean_variance
+from vectorised_backtesting.optim.constraints import OptimisationConstraints
+from vectorised_backtesting.optim.solvers import solve_mean_variance
 
 
 def test_constrained_solver_import_error_message_when_cvxpy_missing() -> None:
@@ -22,4 +22,4 @@ def test_constrained_solver_import_error_message_when_cvxpy_missing() -> None:
     with pytest.raises(ImportError) as exc:
         solve_mean_variance(mu, cov, constraints=constraints)
 
-    assert "vector-bt[optim]" in str(exc.value)
+    assert "vectorised-backtesting[optim]" in str(exc.value)

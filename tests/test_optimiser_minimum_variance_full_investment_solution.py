@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from vector_bt import minimum_variance_weights
+from vectorised_backtesting import minimum_variance_weights
 
 
 def test_minimum_variance_diagonal_covariance_matches_inverse_variance() -> None:

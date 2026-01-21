@@ -6,8 +6,8 @@ from typing import Optional
 import numpy as np
 import pandas as pd
 
-from vector_bt.optim.constraints import OptimisationConstraints
-from vector_bt.optim.diagnostics import (
+from vectorised_backtesting.optim.constraints import OptimisationConstraints
+from vectorised_backtesting.optim.diagnostics import (
     analyze_covariance,
     condition_number,
     constraint_slack,
@@ -16,7 +16,7 @@ from vector_bt.optim.diagnostics import (
     max_abs_weight,
     net_exposure,
 )
-from vector_bt.optim.types import OptimisationResult
+from vectorised_backtesting.optim.types import OptimisationResult
 
 
 def _to_numpy_vector(mu: pd.Series | np.ndarray, n: int | None) -> np.ndarray:
@@ -249,7 +249,7 @@ def _import_cvxpy():
         import cvxpy as cp
     except ImportError as exc:
         raise ImportError(
-            "cvxpy is required for the constrained optimiser. Install with pip install \"vector-bt[optim]\""
+            "cvxpy is required for the constrained optimiser. Install with pip install \"vectorised-backtesting[optim]\""
         ) from exc
     return cp
 

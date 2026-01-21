@@ -22,13 +22,13 @@ pip install -e .
 
 Base install includes numpy and pandas. Constrained optimisation requires the optim extra:
 ```bash
-pip install "vector-bt[optim]"
+pip install "vectorised-backtesting[optim]"
 ```
 
 The optim extra installs cvxpy. Analytic solvers work without it.
 
 ## Backtesting modes overview
-Vector BT provides three backtesting modes:
+Vectorised Backtesting provides three backtesting modes:
 - **Single asset positions**: target positions in return space with an execution lag.
 - **Multi asset weights**: target weights in return space with turnover based costs.
 - **Trade and cash accounting**: execution aware, share based accounting with cash, financing, and trade costs.
@@ -131,7 +131,7 @@ Used by `backtest_weights_with_cash_accounting`.
 ## Configuration objects reference
 
 ### WeightConstraints
-**Location**: `vector_bt.sim.constraints.WeightConstraints`
+**Location**: `vectorised_backtesting.sim.constraints.WeightConstraints`
 
 **Fields**
 - `max_abs_weight: float | None = None`
@@ -150,7 +150,7 @@ constraints = WeightConstraints(max_abs_weight=0.3, gross_limit=1.0, net_target=
 ```
 
 ### ExecutionConfig
-**Location**: `vector_bt.sim.execution.ExecutionConfig`
+**Location**: `vectorised_backtesting.sim.execution.ExecutionConfig`
 
 **Fields**
 - `initial_equity: float = 1.0`
@@ -164,7 +164,7 @@ execution = ExecutionConfig(initial_equity=1.0, allow_fractional_shares=True)
 ```
 
 ### FinancingConfig
-**Location**: `vector_bt.sim.execution.FinancingConfig`
+**Location**: `vectorised_backtesting.sim.execution.FinancingConfig`
 
 **Fields**
 - `cash_rate_annual: float | pandas.Series = 0.0`
@@ -178,7 +178,7 @@ financing = FinancingConfig(cash_rate_annual=0.02, borrow_rate_annual=0.03)
 ```
 
 ### OptimisationConstraints
-**Location**: `vector_bt.optim.constraints.OptimisationConstraints`
+**Location**: `vectorised_backtesting.optim.constraints.OptimisationConstraints`
 
 **Fields**
 - `max_abs_weight: float | None = None`
@@ -365,7 +365,7 @@ Trade shares at index `t` are executed at the close of `t-1`, so `trade_log` rep
 
 ### Constrained solver
 - `solve_mean_variance(...)` uses a cvxpy backend when constraints are provided.
-- Install with `pip install "vector-bt[optim]"`.
+- Install with `pip install "vectorised-backtesting[optim]"`.
 - If cvxpy is not installed, the solver raises `ImportError` with an installation hint.
 
 ### Constraint coverage
@@ -393,7 +393,7 @@ See `examples/examples.ipynb` for a single notebook containing:
 - Install ipykernel in the environment and select it in Jupyter.
 
 ## API stability and deprecation policy
-Public API includes symbols exported from `vector_bt.__init__`. Renames introduce aliases and deprecation notes before removal. The project follows semantic versioning once a stable API is established.
+Public API includes symbols exported from `vectorised_backtesting.__init__`. Renames introduce aliases and deprecation notes before removal. The project follows semantic versioning once a stable API is established.
 
 ## Roadmap
 - expanded execution models and slippage variants

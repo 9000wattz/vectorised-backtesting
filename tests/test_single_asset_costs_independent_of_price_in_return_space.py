@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from vector_bt import FixedBpsCost, backtest_positions
+from vectorised_backtesting import FixedBpsCost, backtest_positions
 
 
 def test_single_asset_costs_independent_of_price_in_return_space() -> None:

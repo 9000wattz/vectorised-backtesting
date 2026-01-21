@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from vector_bt import mean_variance_weights
+from vectorised_backtesting import mean_variance_weights
 
 
 def _objective(mu: np.ndarray, cov: np.ndarray, w: np.ndarray, risk_aversion: float) -> float:

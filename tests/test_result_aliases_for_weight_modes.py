@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from vector_bt import backtest_weights, backtest_weights_with_cash_accounting
+from vectorised_backtesting import backtest_weights, backtest_weights_with_cash_accounting
 
 
 def test_weight_backtest_aliases_are_shared() -> None:

@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from vector_bt import FixedBpsOnTurnoverCost, WeightConstraints, backtest_weights
+from vectorised_backtesting import FixedBpsOnTurnoverCost, WeightConstraints, backtest_weights
 
 
 def test_multi_asset_columns_mismatch_raises() -> None:

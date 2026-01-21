@@ -1,6 +1,6 @@
-# Vector BT
+# Vectorised Backtesting
 
-Vector BT is a compact, execution aware backtesting and portfolio optimisation toolkit for systematic strategies, spanning single asset positions, multi asset weights, trade and cash accounting, and constrained optimisation.
+Vectorised Backtesting is a compact, execution aware backtesting and portfolio optimisation toolkit for systematic strategies, spanning single asset positions, multi asset weights, trade and cash accounting, and constrained optimisation.
 
 Core capabilities:
 - single asset positions backtesting
@@ -15,10 +15,10 @@ pip install -e .
 Requires numpy and pandas.
 Optional constrained optimisation:
 ```bash
-pip install "vector-bt[optim]"
+pip install "vectorised-backtesting[optim]"
 ```
 ```python
-from vector_bt import backtest_weights
+from vectorised_backtesting import backtest_weights
 ```
 ```python
 result = backtest_weights(prices, target_weights, lag=1)

@@ -5,7 +5,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from vector_bt.optim.constraints import OptimisationConstraints
+from vectorised_backtesting.optim.constraints import OptimisationConstraints
 
 
 def analyze_covariance(

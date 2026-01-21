@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from vector_bt import ExecutionConfig, backtest_weights, backtest_weights_with_cash_accounting
+from vectorised_backtesting import ExecutionConfig, backtest_weights, backtest_weights_with_cash_accounting
 
 
 def test_cash_accounting_matches_weight_returns_when_no_costs() -> None:

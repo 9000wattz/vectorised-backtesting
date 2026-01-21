@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from vector_bt.signals.sma import sma_crossover
+from vectorised_backtesting.signals.sma import sma_crossover
 
 
 def test_sma_crossover_emits_nan_until_warmup() -> None:

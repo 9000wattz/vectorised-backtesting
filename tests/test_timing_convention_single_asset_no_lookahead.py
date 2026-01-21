@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from vector_bt import FixedBpsCost, backtest_positions
+from vectorised_backtesting import FixedBpsCost, backtest_positions
 
 
 def test_single_asset_no_lookahead_with_lag_zero() -> None:

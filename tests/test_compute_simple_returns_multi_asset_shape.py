@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from vector_bt.sim.returns import compute_simple_returns
+from vectorised_backtesting.sim.returns import compute_simple_returns
 
 
 def test_compute_simple_returns_preserves_shape_for_multi_asset() -> None:
