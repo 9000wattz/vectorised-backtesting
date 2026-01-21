@@ -23,6 +23,9 @@ from vector_bt.sim.engine import (
 from vector_bt.sim.execution import ExecutionConfig, FinancingConfig
 from vector_bt.sim.results import BacktestResult
 from vector_bt.utils.checks import normalize_inputs, validate_lag, validate_weights_inputs
+from vector_bt.optim.estimators import estimate_cov, estimate_mu
+from vector_bt.optim.solvers import mean_variance_weights, minimum_variance_weights
+from vector_bt.optim.types import OptimisationResult
 
 __all__ = [
     "backtest_positions",
@@ -39,6 +42,11 @@ __all__ = [
     "WeightConstraints",
     "ExecutionConfig",
     "FinancingConfig",
+    "mean_variance_weights",
+    "minimum_variance_weights",
+    "estimate_mu",
+    "estimate_cov",
+    "OptimisationResult",
 ]
 
 

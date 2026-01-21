@@ -14,6 +14,10 @@ from vector_bt import (
     backtest_positions,
     backtest_weights,
     backtest_weights_with_cash_accounting,
+    estimate_cov,
+    estimate_mu,
+    mean_variance_weights,
+    minimum_variance_weights,
 )
 
 # Single asset positions
@@ -51,11 +55,37 @@ Rules:
 - `lag` must be >= 0. `lag=0` is allowed but can introduce lookahead if targets are not lag-safe.
 - Inputs accept Series or single-column DataFrame for positions; weights require DataFrames. Internally all math is 2D `(t, n)` arrays.
 
+## Optimiser (analytic closed form)
+The optimiser module provides analytic solvers for full investment portfolios using closed form solutions. It focuses on mean variance and minimum variance problems, applies ridge conditioning, and returns diagnostics for symmetry, positive semidefinite checks, and condition numbers.
+
+Limitations:
+- Unconstrained, full investment only (no box, group, factor, or turnover constraints).
+- No cvxpy or numerical solvers yet.
+
+Example:
+```python
+from vector_bt import backtest_weights, estimate_cov, estimate_mu, mean_variance_weights
+from vector_bt.optim.estimators import returns_from_prices
+
+returns = returns_from_prices(prices)
+mu = estimate_mu(returns, ew_span=60)
+cov = estimate_cov(returns, ew_span=60)
+optim_result = mean_variance_weights(mu, cov, risk_aversion=2.0, net_target=1.0)
+
+target_weights = pd.DataFrame(
+    [optim_result.weights.values] * len(prices.index),
+    index=prices.index,
+    columns=prices.columns,
+)
+result = backtest_weights(prices, target_weights, lag=1)
+```
+
 ## Examples (notebooks)
 ```bash
 jupyter notebook examples/single_asset_positions_demo.ipynb
 jupyter notebook examples/multi_asset_weights_demo.ipynb
 jupyter notebook examples/multi_asset_cash_accounting_execution_demo.ipynb
+jupyter notebook examples/optimiser_analytic_mean_variance_to_backtest_demo.ipynb
 ```
 
 ## Lag and lookahead
